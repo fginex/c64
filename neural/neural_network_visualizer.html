@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Network Training Visualizer - XOR Problem</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #16213e 100%);
+  color: #00ff00;
+  min-height: 100vh;
+  padding: 20px;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: 2.5em;
+  margin-bottom: 10px;
+  text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00;
+  animation: glow 2s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%, 100% { text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00; }
+  50% { text-shadow: 0 0 30px #00ff00, 0 0 60px #00ff00, 0 0 80px #00ff00; }
+}
+
+.subtitle {
+  text-align: center;
+  color: #00aaff;
+  margin-bottom: 30px;
+  font-size: 1.2em;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  margin-bottom: 30px;
+}
+
+@media (max-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid #00ff00;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+}
+
+.panel h2 {
+  color: #00aaff;
+  margin-bottom: 15px;
+  font-size: 1.5em;
+  text-align: center;
+}
+
+#networkCanvas {
+  width: 100%;
+  height: 400px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #00ff00;
+  border-radius: 5px;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.control-group label {
+  color: #00aaff;
+  font-size: 0.9em;
+}
+
+.control-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+input[type="range"] {
+  flex: 1;
+  height: 8px;
+  background: rgba(0, 255, 0, 0.2);
+  border-radius: 5px;
+  outline: none;
+  -webkit-appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  background: #00ff00;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px #00ff00;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: #00ff00;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px #00ff00;
+  border: none;
+}
+
+.value-display {
+  min-width: 60px;
+  text-align: right;
+  color: #00ff00;
+  font-weight: bold;
+}
+
+button {
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #00ff00, #00aa00);
+  border: none;
+  border-radius: 5px;
+  color: #000;
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(0, 255, 0, 0.8);
+}
+
+button:disabled {
+  background: #333;
+  color: #666;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+}
+
+.stat-box {
+  background: rgba(0, 0, 0, 0.4);
+  padding: 15px;
+  border-radius: 5px;
+  border: 1px solid #00ff00;
+}
+
+.stat-label {
+  color: #00aaff;
+  font-size: 0.85em;
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  color: #00ff00;
+  font-size: 1.8em;
+  font-weight: bold;
+}
+
+.xor-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+.xor-table th,
+.xor-table td {
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #00ff00;
+}
+
+.xor-table th {
+  background: rgba(0, 170, 255, 0.3);
+  color: #00aaff;
+}
+
+.xor-table td {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.correct {
+  color: #00ff00;
+  font-weight: bold;
+}
+
+.incorrect {
+  color: #ff4444;
+  font-weight: bold;
+}
+
+#chartCanvas {
+  width: 100%;
+  height: 300px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #00ff00;
+  border-radius: 5px;
+}
+
+.explanation {
+  background: rgba(0, 170, 255, 0.1);
+  border: 1px solid #00aaff;
+  border-radius: 5px;
+  padding: 15px;
+  margin-top: 15px;
+  color: #ffffff;
+  line-height: 1.6;
+}
+
+.epoch-info {
+  text-align: center;
+  margin: 10px 0;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 5px;
+  border: 1px solid #00ff00;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🧠 NEURAL NETWORK VISUALIZER</h1>
+  <div class="subtitle">Understanding the C64 XOR Trainer</div>
+
+  <div class="main-grid">
+    <!-- Network Visualization -->
+    <div class="panel">
+      <h2>Neural Network Architecture</h2>
+      <canvas id="networkCanvas"></canvas>
+      <div class="epoch-info">
+        <div style="color: #00aaff;">What is an Epoch?</div>
+        <div style="font-size: 0.9em; margin-top: 5px;">One complete pass through all 4 XOR training examples</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="panel">
+      <h2>Training Controls</h2>
+      <div class="controls">
+        <div class="control-group">
+          <label>Learning Rate (how fast it learns)</label>
+          <div class="control-row">
+            <input type="range" id="learningRate" min="0.1" max="2" step="0.1" value="0.5">
+            <span class="value-display" id="lrValue">0.5</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Hidden Neurons (network capacity)</label>
+          <div class="control-row">
+            <input type="range" id="hiddenNeurons" min="2" max="8" step="1" value="3">
+            <span class="value-display" id="hnValue">3</span>
+          </div>
+        </div>
+
+        <button id="trainBtn" onclick="startTraining()">▶ Start Training</button>
+        <button id="resetBtn" onclick="resetNetwork()">↻ Reset Network</button>
+        <button id="stepBtn" onclick="trainOneEpoch()">→ Train 1 Epoch</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-label">EPOCH</div>
+          <div class="stat-value" id="epochDisplay">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ERROR</div>
+          <div class="stat-value" id="errorDisplay">1.000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ACCURACY</div>
+          <div class="stat-value" id="accuracyDisplay">0%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">STATUS</div>
+          <div class="stat-value" id="statusDisplay" style="font-size: 1.2em;">READY</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- XOR Results -->
+    <div class="panel">
+      <h2>XOR Predictions</h2>
+      <table class="xor-table">
+        <thead>
+          <tr>
+            <th>Input A</th>
+            <th>Input B</th>
+            <th>Target</th>
+            <th>Prediction</th>
+            <th>✓</th>
+          </tr>
+        </thead>
+        <tbody id="xorResults">
+          <tr><td>0</td><td>0</td><td>0</td><td>?</td><td>-</td></tr>
+          <tr><td>0</td><td>1</td><td>1</td><td>?</td><td>-</td></tr>
+          <tr><td>1</td><td>0</td><td>1</td><td>?</td><td>-</td></tr>
+          <tr><td>1</td><td>1</td><td>0</td><td>?</td><td>-</td></tr>
+        </tbody>
+      </table>
+      <div class="explanation">
+        <strong>XOR (Exclusive OR):</strong> Returns 1 only when inputs are different.
+        The network must learn this pattern through backpropagation.
+      </div>
+    </div>
+
+    <!-- Error Chart -->
+    <div class="panel">
+      <h2>Training Progress</h2>
+      <canvas id="chartCanvas"></canvas>
+      <div class="explanation">
+        <strong>Watch the error decrease!</strong> Each epoch, the network adjusts its weights
+        to reduce the error. Lower error = better learning.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>How It Works</h2>
+    <div class="explanation">
+      <p><strong>1. FORWARD PROPAGATION:</strong> Input flows through the network (inputs → hidden layer → output)</p>
+      <p style="margin-top: 10px;"><strong>2. CALCULATE ERROR:</strong> Compare prediction to correct answer</p>
+      <p style="margin-top: 10px;"><strong>3. BACKPROPAGATION:</strong> Work backwards to adjust weights that caused the error</p>
+      <p style="margin-top: 10px;"><strong>4. REPEAT:</strong> Do this for all 4 XOR patterns = 1 epoch. Repeat until learned!</p>
+      <p style="margin-top: 15px; color: #00aaff;"><strong>On the C64:</strong> This same process runs in BASIC, taking ~15-20 minutes for ~1,000 epochs!</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Neural network implementation
+class NeuralNetwork {
+  constructor(hiddenSize = 3) {
+    this.hiddenSize = hiddenSize;
+    this.learningRate = 0.5;
+    this.initializeWeights();
+  }
+
+  initializeWeights() {
+    // Input to hidden weights (2 inputs × hiddenSize neurons)
+    this.w1 = Array(this.hiddenSize).fill(0).map(() => 
+      Array(2).fill(0).map(() => (Math.random() - 0.5) * 2)
+    );
+    
+    // Hidden biases
+    this.b1 = Array(this.hiddenSize).fill(0).map(() => (Math.random() - 0.5) * 2);
+    
+    // Hidden to output weights
+    this.w2 = Array(this.hiddenSize).fill(0).map(() => (Math.random() - 0.5) * 2);
+    
+    // Output bias
+    this.b2 = (Math.random() - 0.5) * 2;
+  }
+
+  sigmoid(x) {
+    if (x > 5) return 1;
+    if (x < -5) return 0;
+    return 1 / (1 + Math.exp(-x));
+  }
+
+  forward(input) {
+    // Hidden layer
+    this.hidden = this.w1.map((weights, i) => {
+      const z = input[0] * weights[0] + input[1] * weights[1] + this.b1[i];
+      return this.sigmoid(z);
+    });
+
+    // Output layer
+    const z = this.hidden.reduce((sum, h, i) => sum + h * this.w2[i], 0) + this.b2;
+    this.output = this.sigmoid(z);
+    
+    return this.output;
+  }
+
+  backward(input, target) {
+    // Output gradient
+    const outputGrad = (target - this.output) * (this.output * (1 - this.output));
+    
+    // Update hidden to output weights
+    for (let i = 0; i < this.hiddenSize; i++) {
+      this.w2[i] += this.learningRate * outputGrad * this.hidden[i];
+    }
+    this.b2 += this.learningRate * outputGrad;
+    
+    // Hidden layer gradients and updates
+    for (let i = 0; i < this.hiddenSize; i++) {
+      const hiddenGrad = outputGrad * this.w2[i] * (this.hidden[i] * (1 - this.hidden[i]));
+      this.w1[i][0] += this.learningRate * hiddenGrad * input[0];
+      this.w1[i][1] += this.learningRate * hiddenGrad * input[1];
+      this.b1[i] += this.learningRate * hiddenGrad;
+    }
+  }
+
+  train(inputs, targets) {
+    let totalError = 0;
+    
+    for (let i = 0; i < inputs.length; i++) {
+      const prediction = this.forward(inputs[i]);
+      const error = targets[i] - prediction;
+      totalError += error * error;
+      this.backward(inputs[i], targets[i]);
+    }
+    
+    return totalError / inputs.length;
+  }
+}
+
+// XOR training data
+const xorInputs = [[0,0], [0,1], [1,0], [1,1]];
+const xorTargets = [0, 1, 1, 0];
+
+// Global state
+let network;
+let epoch = 0;
+let errorHistory = [];
+let isTraining = false;
+let trainingInterval;
+
+// Canvas contexts
+const networkCanvas = document.getElementById('networkCanvas');
+const networkCtx = networkCanvas.getContext('2d');
+const chartCanvas = document.getElementById('chartCanvas');
+const chartCtx = chartCanvas.getContext('2d');
+
+// Set canvas sizes
+function resizeCanvases() {
+  networkCanvas.width = networkCanvas.clientWidth;
+  networkCanvas.height = networkCanvas.clientHeight;
+  chartCanvas.width = chartCanvas.clientWidth;
+  chartCanvas.height = chartCanvas.clientHeight;
+}
+resizeCanvases();
+window.addEventListener('resize', resizeCanvases);
+
+// Initialize
+function resetNetwork() {
+  const hiddenNeurons = parseInt(document.getElementById('hiddenNeurons').value);
+  network = new NeuralNetwork(hiddenNeurons);
+  network.learningRate = parseFloat(document.getElementById('learningRate').value);
+  epoch = 0;
+  errorHistory = [];
+  updateDisplay();
+  updateChart();
+  drawNetwork();
+}
+
+// Update display
+function updateDisplay() {
+  document.getElementById('epochDisplay').textContent = epoch;
+  
+  const error = errorHistory.length > 0 ? errorHistory[errorHistory.length - 1] : 1.0;
+  document.getElementById('errorDisplay').textContent = error.toFixed(3);
+  
+  // Update XOR table
+  const tbody = document.getElementById('xorResults');
+  let correct = 0;
+  
+  xorInputs.forEach((input, i) => {
+    const prediction = network.forward(input);
+    const target = xorTargets[i];
+    const isCorrect = Math.abs(prediction - target) < 0.1;
+    if (isCorrect) correct++;
+    
+    const row = tbody.rows[i];
+    row.cells[3].textContent = prediction.toFixed(3);
+    row.cells[4].textContent = isCorrect ? '✓' : '✗';
+    row.cells[4].className = isCorrect ? 'correct' : 'incorrect';
+  });
+  
+  const accuracy = (correct / 4 * 100).toFixed(0);
+  document.getElementById('accuracyDisplay').textContent = accuracy + '%';
+  
+  // Update status
+  let status = 'TRAINING';
+  if (!isTraining) {
+    if (error < 0.04) status = 'LEARNED';
+    else if (epoch === 0) status = 'READY';
+    else status = 'PAUSED';
+  }
+  document.getElementById('statusDisplay').textContent = status;
+}
+
+// Draw network
+function drawNetwork() {
+  const ctx = networkCtx;
+  const w = networkCanvas.width;
+  const h = networkCanvas.height;
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  const layers = [2, network.hiddenSize, 1];
+  const layerX = [w * 0.2, w * 0.5, w * 0.8];
+  
+  // Draw connections
+  ctx.lineWidth = 1;
+  
+  // Input to hidden
+  for (let i = 0; i < 2; i++) {
+    for (let j = 0; j < network.hiddenSize; j++) {
+      const weight = network.w1[j][i];
+      const strength = Math.abs(weight) / 2;
+      const color = weight > 0 ? `rgba(0, 255, 0, ${strength})` : `rgba(255, 0, 0, ${strength})`;
+      
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(layerX[0], h * (i + 1) / 3);
+      ctx.lineTo(layerX[1], h * (j + 1) / (network.hiddenSize + 1));
+      ctx.stroke();
+    }
+  }
+  
+  // Hidden to output
+  for (let i = 0; i < network.hiddenSize; i++) {
+    const weight = network.w2[i];
+    const strength = Math.abs(weight) / 2;
+    const color = weight > 0 ? `rgba(0, 255, 0, ${strength})` : `rgba(255, 0, 0, ${strength})`;
+    
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(layerX[1], h * (i + 1) / (network.hiddenSize + 1));
+    ctx.lineTo(layerX[2], h / 2);
+    ctx.stroke();
+  }
+  
+  // Draw neurons
+  ctx.lineWidth = 2;
+  
+  // Input layer
+  for (let i = 0; i < 2; i++) {
+    drawNeuron(ctx, layerX[0], h * (i + 1) / 3, 20, '#00aaff', `I${i+1}`);
+  }
+  
+  // Hidden layer
+  for (let i = 0; i < network.hiddenSize; i++) {
+    const activation = network.hidden ? network.hidden[i] : 0;
+    const alpha = 0.3 + activation * 0.7;
+    drawNeuron(ctx, layerX[1], h * (i + 1) / (network.hiddenSize + 1), 20, `rgba(0, 255, 0, ${alpha})`, `H${i+1}`);
+  }
+  
+  // Output layer
+  const outputActivation = network.output || 0;
+  const outputAlpha = 0.3 + outputActivation * 0.7;
+  drawNeuron(ctx, layerX[2], h / 2, 25, `rgba(0, 255, 0, ${outputAlpha})`, 'OUT');
+}
+
+function drawNeuron(ctx, x, y, radius, color, label) {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  
+  ctx.fillStyle = color;
+  ctx.font = '12px Courier New';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y);
+}
+
+// Draw chart
+function updateChart() {
+  const ctx = chartCtx;
+  const w = chartCanvas.width;
+  const h = chartCanvas.height;
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  if (errorHistory.length < 2) return;
+  
+  // Draw grid
+  ctx.strokeStyle = 'rgba(0, 255, 0, 0.1)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, h * i / 10);
+    ctx.lineTo(w, h * i / 10);
+    ctx.stroke();
+  }
+  
+  // Draw error line
+  ctx.strokeStyle = '#00ff00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  
+  const maxError = Math.max(...errorHistory, 1);
+  const step = w / Math.max(errorHistory.length - 1, 1);
+  
+  errorHistory.forEach((error, i) => {
+    const x = i * step;
+    const y = h - (error / maxError) * h * 0.9 - h * 0.05;
+    
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  
+  ctx.stroke();
+  
+  // Draw target line (0.04)
+  ctx.strokeStyle = '#00aaff';
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  const targetY = h - (0.04 / maxError) * h * 0.9 - h * 0.05;
+  ctx.moveTo(0, targetY);
+  ctx.lineTo(w, targetY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  // Label
+  ctx.fillStyle = '#00aaff';
+  ctx.font = '12px Courier New';
+  ctx.textAlign = 'right';
+  ctx.fillText('Target: 0.04', w - 10, targetY - 10);
+}
+
+// Training functions
+function trainOneEpoch() {
+  const error = network.train(xorInputs, xorTargets);
+  epoch++;
+  errorHistory.push(error);
+  updateDisplay();
+  updateChart();
+  drawNetwork();
+}
+
+function startTraining() {
+  if (isTraining) {
+    stopTraining();
+    return;
+  }
+  
+  isTraining = true;
+  document.getElementById('trainBtn').textContent = '⏸ Pause Training';
+  
+  trainingInterval = setInterval(() => {
+    trainOneEpoch();
+    
+    const error = errorHistory[errorHistory.length - 1];
+    if (error < 0.04 || epoch >= 10000) {
+      stopTraining();
+    }
+  }, 50);
+}
+
+function stopTraining() {
+  isTraining = false;
+  clearInterval(trainingInterval);
+  document.getElementById('trainBtn').textContent = '▶ Start Training';
+}
+
+// Event listeners
+document.getElementById('learningRate').addEventListener('input', (e) => {
+  const value = parseFloat(e.target.value);
+  document.getElementById('lrValue').textContent = value.toFixed(1);
+  if (network) network.learningRate = value;
+});
+
+document.getElementById('hiddenNeurons').addEventListener('input', (e) => {
+  document.getElementById('hnValue').textContent = e.target.value;
+});
+
+// Initialize
+resetNetwork();
+</script>
+
+</body>
+</html>
